@@ -21,7 +21,7 @@ public final class GradeBook {
 
     private final Funding funding;
     private final List<Assessment> plan;
-    private final Map<Assessment, Grade> grades = new HashMap<>();
+    private final Map<Integer, Semester> semesters;
     private final DiplomaForecast diploma;
     private int currentSemester;
 
@@ -43,6 +43,7 @@ public final class GradeBook {
         this.funding = Objects.requireNonNull(funding);
         this.currentSemester = currentSemester;
         this.plan = List.copyOf(plan);
+        this.semesters = Semester.fromPlan(this.plan);
         this.diploma = new DiplomaForecast(this.plan);
     }
 
@@ -57,17 +58,11 @@ public final class GradeBook {
      */
     public void recordGrade(Assessment assessment, Grade grade) {
         Objects.requireNonNull(grade);
-        if (!plan.contains(assessment)) {
+        Semester semester = semesters.get(Objects.requireNonNull(assessment).semester());
+        if (semester == null) {
             throw new IllegalArgumentException("Этого контроля нет в учебном плане");
         }
-        if (assessment.semester() > currentSemester) {
-            throw new IllegalArgumentException("Этот семестр ещё не начался");
-        }
-        boolean mustBeNumeric = assessment.type() != ControlType.CREDIT;
-        if (grade.isNumeric() != mustBeNumeric) {
-            throw new IllegalArgumentException("Оценка не подходит этому виду контроля");
-        }
-        grades.put(assessment, grade);
+        semester.recordGrade(assessment, grade, currentSemester);
     }
 
     /** Завершает текущий семестр и начинает следующий. */
@@ -81,9 +76,8 @@ public final class GradeBook {
      * @return средний балл или пустое значение, если числовых оценок пока нет
      */
     public OptionalDouble averageGrade() {
-        return grades.values().stream()
-                .filter(Grade::isNumeric)
-                .mapToInt(grade -> grade.points)
+        return semesters.values().stream()
+                .flatMapToInt(Semester::numericGrades)
                 .average();
     }
 
@@ -97,7 +91,7 @@ public final class GradeBook {
             return false;
         }
 
-        return BudgetTransfer.isPossible(plan, grades, currentSemester);
+        return BudgetTransfer.isPossible(plan, recordedGrades(), currentSemester);
     }
 
     /**
@@ -107,7 +101,7 @@ public final class GradeBook {
      *         с отличием
      */
     public boolean canGetHonorsDiploma() {
-        return diploma.isPossible(grades);
+        return diploma.isPossible(recordedGrades());
     }
 
     /**
@@ -118,6 +112,14 @@ public final class GradeBook {
      */
     public boolean qualifiesForIncreasedScholarship() {
         return funding == Funding.BUDGET
-                && IncreasedScholarship.qualifies(plan, grades, currentSemester);
+                && IncreasedScholarship.qualifies(plan, recordedGrades(), currentSemester);
+    }
+
+    private Map<Assessment, Grade> recordedGrades() {
+        Map<Assessment, Grade> grades = new HashMap<>();
+        for (Semester semester : semesters.values()) {
+            semester.copyGradesTo(grades);
+        }
+        return grades;
     }
 }

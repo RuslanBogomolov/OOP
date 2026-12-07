@@ -179,6 +179,8 @@ class GradeBookTest {
         assertThrows(IllegalArgumentException.class, () -> new GradeBook(PAID, 0, plan));
         assertThrows(IllegalArgumentException.class,
                 () -> book.recordGrade(new Assessment("Физика", 1, EXAM), GOOD));
+        assertThrows(IllegalArgumentException.class,
+                () -> book.recordGrade(new Assessment("Физика", 3, EXAM), GOOD));
         assertThrows(IllegalArgumentException.class, () -> book.recordGrade(credit, PASSED));
         assertThrows(IllegalArgumentException.class, () -> book.recordGrade(exam, PASSED));
         assertThrows(NullPointerException.class, () -> book.recordGrade(exam, null));
