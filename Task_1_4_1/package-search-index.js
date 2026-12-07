@@ -1,1 +1,1 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"ru.nsu.bogomolov"}];updateSearchResults();
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"ru.nsu.bogomolov"},{"l":"ru.nsu.bogomolov.diploma"},{"l":"ru.nsu.bogomolov.eligibility"}];updateSearchResults();
