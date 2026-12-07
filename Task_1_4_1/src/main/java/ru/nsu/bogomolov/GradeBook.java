@@ -1,11 +1,13 @@
 package ru.nsu.bogomolov;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
+import ru.nsu.bogomolov.diploma.DiplomaForecast;
+import ru.nsu.bogomolov.eligibility.BudgetTransfer;
+import ru.nsu.bogomolov.eligibility.IncreasedScholarship;
 
 /** Хранит оценки студента и рассчитывает показатели по учебному плану. */
 public final class GradeBook {
@@ -16,13 +18,6 @@ public final class GradeBook {
         /** Обучение по договору. */
         PAID
     }
-
-    private static final Map<ControlType, Grade> REQUIRED_SCHOLARSHIP_GRADES = Map.of(
-            ControlType.EXAM, Grade.EXCELLENT,
-            ControlType.GRADED_CREDIT, Grade.EXCELLENT,
-            ControlType.PRACTICE_DEFENSE, Grade.EXCELLENT,
-            ControlType.CREDIT, Grade.PASSED
-    );
 
     private final Funding funding;
     private final List<Assessment> plan;
@@ -102,20 +97,7 @@ public final class GradeBook {
             return false;
         }
 
-        List<Assessment> completedExams = plan.stream()
-                .filter(assessment -> assessment.type() == ControlType.EXAM)
-                .filter(assessment -> assessment.semester() < currentSemester)
-                .toList();
-        List<Integer> lastTwoSessions = completedExams.stream()
-                .map(Assessment::semester)
-                .distinct()
-                .sorted(Comparator.reverseOrder())
-                .limit(2)
-                .toList();
-        return lastTwoSessions.size() == 2 && completedExams.stream()
-                .filter(assessment -> lastTwoSessions.contains(assessment.semester()))
-                .map(grades::get)
-                .allMatch(grade -> grade == Grade.GOOD || grade == Grade.EXCELLENT);
+        return BudgetTransfer.isPossible(plan, grades, currentSemester);
     }
 
     /**
@@ -136,27 +118,6 @@ public final class GradeBook {
      */
     public boolean qualifiesForIncreasedScholarship() {
         return funding == Funding.BUDGET
-                && isExcellentSession(currentSemester - 1)
-                && isExcellentSession(currentSemester - 2);
-    }
-
-    private boolean isExcellentSession(int semester) {
-        boolean hasExcellentGrade = false;
-        for (Assessment assessment : plan) {
-            if (assessment.semester() != semester) {
-                continue;
-            }
-            Grade required = REQUIRED_SCHOLARSHIP_GRADES.get(assessment.type());
-            if (required == null) {
-                continue;
-            }
-            if (grades.get(assessment) != required) {
-                return false;
-            }
-            if (required == Grade.EXCELLENT) {
-                hasExcellentGrade = true;
-            }
-        }
-        return hasExcellentGrade;
+                && IncreasedScholarship.qualifies(plan, grades, currentSemester);
     }
 }

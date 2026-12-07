@@ -1,13 +1,16 @@
-package ru.nsu.bogomolov;
+package ru.nsu.bogomolov.diploma;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import ru.nsu.bogomolov.Assessment;
+import ru.nsu.bogomolov.ControlType;
+import ru.nsu.bogomolov.Grade;
 
 /** Определяет итоговые контроли по плану и проверяет возможность диплома с отличием. */
-final class DiplomaForecast {
+public final class DiplomaForecast {
     private static final double REQUIRED_EXCELLENT_SHARE = 0.75;
     private static final Set<ControlType> DIPLOMA_CONTROL_TYPES =
             Set.of(ControlType.EXAM, ControlType.GRADED_CREDIT);
@@ -15,7 +18,8 @@ final class DiplomaForecast {
     private final Map<String, Assessment> finalAssessments = new HashMap<>();
     private final List<Assessment> thesisDefenses = new ArrayList<>();
 
-    DiplomaForecast(List<Assessment> plan) {
+    /** Выбирает итоговые контроли из полного учебного плана. */
+    public DiplomaForecast(List<Assessment> plan) {
         for (Assessment assessment : plan) {
             if (assessment.type() == ControlType.THESIS_DEFENSE) {
                 thesisDefenses.add(assessment);
@@ -28,7 +32,8 @@ final class DiplomaForecast {
         }
     }
 
-    boolean isPossible(Map<Assessment, Grade> grades) {
+    /** Проверяет возможность диплома при наилучших оставшихся оценках. */
+    public boolean isPossible(Map<Assessment, Grade> grades) {
         if (thesisDefenses.isEmpty() || finalAssessments.isEmpty()) {
             return false;
         }
